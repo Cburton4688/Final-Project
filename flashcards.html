@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlipStudy — Flashcard App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cream:   #f5f0e8;
+      --parchment: #ede6d6;
+      --ink:     #1c1c1c;
+      --muted:   #7a7060;
+      --accent:  #c0622f;
+      --accent2: #4a7c6f;
+      --card-bg: #ffffff;
+      --shadow:  4px 4px 0px rgba(0,0,0,0.12);
+      --shadow-lg: 6px 6px 0px rgba(0,0,0,0.13);
+      --radius:  0px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background-color: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse at 10% 20%, rgba(192,98,47,0.07) 0%, transparent 55%),
+        radial-gradient(ellipse at 90% 80%, rgba(74,124,111,0.07) 0%, transparent 55%);
+    }
+
+    .app-wrapper {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 20px 60px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 0 20px;
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+      margin-bottom: 32px;
+    }
+
+    .logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.5px;
+    }
+
+    .logo span { color: var(--accent); }
+
+    nav {
+      display: flex;
+      gap: 10px;
+    }
+
+    nav button {
+      background: none;
+      border: 1.5px solid transparent;
+      padding: 7px 18px;
+      border-radius: 0;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+
+    nav button.active,
+    nav button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(192,98,47,0.06);
+    }
+
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.3s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .section-sub {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    .deck-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .deck-card {
+      background: var(--card-bg);
+      border-radius: 0;
+      padding: 22px 20px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      position: relative;
+      border: 1.5px solid rgba(0,0,0,0.10);
+    }
+
+    .deck-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--accent);
+    }
+
+    .deck-card .deck-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .deck-card .deck-count {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .deck-card .deck-progress {
+      margin-top: 12px;
+      height: 4px;
+      background: var(--parchment);
+      border-radius: 0;
+      overflow: hidden;
+    }
+
+    .deck-card .deck-progress-fill {
+      height: 100%;
+      background: var(--accent2);
+      border-radius: 0;
+      transition: width 0.4s ease;
+    }
+
+    .deck-card .deck-actions {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .deck-card:hover .deck-actions { opacity: 1; }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 4px 6px;
+      border-radius: 0;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .icon-btn:hover { color: var(--accent); background: rgba(192,98,47,0.1); }
+    .icon-btn.delete:hover { color: #c0392b; background: rgba(192,57,43,0.08); }
+
+    .form-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    input[type="text"], textarea, select {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.92rem;
+      border: 1.5px solid rgba(0,0,0,0.12);
+      border-radius: 0;
+      padding: 10px 14px;
+      background: var(--card-bg);
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus { border-color: var(--accent); }
+
+    input[type="text"].error,
+    textarea.error { border-color: #c0392b; }
+
+    textarea { resize: vertical; min-height: 72px; width: 100%; }
+
+    .btn {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 10px 22px;
+      border-radius: 0;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.18);
+    }
+
+    .btn-primary:hover {
+      background: #a84f24;
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 rgba(0,0,0,0.18);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+    }
+
+    .btn-secondary:hover { background: rgba(192,98,47,0.07); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1.5px solid rgba(0,0,0,0.15);
+    }
+
+    .btn-ghost:hover { border-color: var(--muted); color: var(--ink); }
+
+    .error-msg {
+      font-size: 0.8rem;
+      color: #c0392b;
+      margin-top: -18px;
+      margin-bottom: 12px;
+    }
+
+    .manage-deck-selector {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .manage-deck-selector select { flex: 1; min-width: 180px; }
+
+    .card-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+
+    .card-item {
+      background: var(--card-bg);
+      border-radius: 0;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.07);
+      border: 1.5px solid rgba(0,0,0,0.08);
+      transition: border-color 0.2s;
+    }
+
+    .card-item:hover { border-color: var(--accent); }
+
+    .card-item-text { flex: 1; }
+
+    .card-item-front {
+      font-weight: 500;
+      font-size: 0.92rem;
+      margin-bottom: 3px;
+    }
+
+    .card-item-back {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .card-item-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+    .add-card-form {
+      background: var(--card-bg);
+      border-radius: 0;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 10px;
+      border: 1.5px solid rgba(0,0,0,0.08);
+    }
+
+    .add-card-form h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+    }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .study-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .study-controls select { flex: 1; min-width: 180px; }
+
+    .progress-bar-wrap {
+      margin-bottom: 28px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: var(--parchment);
+      border-radius: 0;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent2), #6aab9c);
+      border-radius: 0;
+      transition: width 0.4s ease;
+    }
+
+    .flip-scene {
+      perspective: 1200px;
+      margin: 0 auto 28px;
+      max-width: 520px;
+      height: 280px;
+    }
+
+    .flip-card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+      cursor: pointer;
+    }
+
+    .flip-card.flipped { transform: rotateY(180deg); }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      box-shadow: var(--shadow);
+    }
+
+    .flip-front {
+      background: var(--card-bg);
+      border: 1.5px solid rgba(0,0,0,0.10);
+    }
+
+    .flip-back {
+      background: var(--ink);
+      color: #fff;
+      transform: rotateY(180deg);
+      border: 1.5px solid rgba(255,255,255,0.05);
+    }
+
+    .flip-label {
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      opacity: 0.45;
+      margin-bottom: 14px;
+    }
+
+    .flip-text {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.35rem;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .flip-hint {
+      margin-top: 16px;
+      font-size: 0.75rem;
+      opacity: 0.35;
+    }
+
+    .study-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .card-counter {
+      font-size: 0.88rem;
+      color: var(--muted);
+      min-width: 80px;
+      text-align: center;
+    }
+
+    .know-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .btn-know {
+      background: #e8f5e9;
+      color: #2e7d32;
+      border: 1.5px solid #a5d6a7;
+      padding: 9px 26px;
+      border-radius: 0;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      box-shadow: 3px 3px 0 rgba(46,125,50,0.15);
+    }
+
+    .btn-know:hover {
+      background: #c8e6c9;
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 rgba(46,125,50,0.15);
+    }
+
+    .btn-dontknow {
+      background: #fce4ec;
+      color: #c62828;
+      border: 1.5px solid #ef9a9a;
+      padding: 9px 26px;
+      border-radius: 0;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      box-shadow: 3px 3px 0 rgba(198,40,40,0.12);
+    }
+
+    .btn-dontknow:hover {
+      background: #f8bbd0;
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 rgba(198,40,40,0.12);
+    }
+
+    .study-stats {
+      display: flex;
+      justify-content: center;
+      gap: 28px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .study-stats .stat-know { color: #2e7d32; font-weight: 500; }
+    .study-stats .stat-dontknow { color: #c62828; font-weight: 500; }
+
+    .finish-screen {
+      text-align: center;
+      padding: 40px 20px;
+      background: var(--card-bg);
+      border-radius: 0;
+      box-shadow: var(--shadow-lg);
+      max-width: 480px;
+      margin: 0 auto;
+      border: 1.5px solid rgba(0,0,0,0.08);
+    }
+
+    .finish-screen .big-emoji { font-size: 3.5rem; margin-bottom: 12px; }
+
+    .finish-screen h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem;
+      margin-bottom: 8px;
+    }
+
+    .finish-screen p { color: var(--muted); margin-bottom: 24px; font-size: 0.92rem; }
+
+    .score-ring {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100px;
+      height: 100px;
+      border-radius: 0;
+      border: 4px solid var(--accent2);
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--accent2);
+      margin-bottom: 22px;
+      box-shadow: 4px 4px 0 rgba(74,124,111,0.18);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+    }
+
+    .empty-state .empty-icon { font-size: 2.8rem; margin-bottom: 10px; }
+    .empty-state p { font-size: 0.9rem; }
+
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 22px;
+      border-radius: 0;
+      font-size: 0.85rem;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s, transform 0.3s;
+      z-index: 999;
+      border-left: 3px solid var(--accent);
+    }
+
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .study-empty {
+      text-align: center;
+      padding: 60px 20px;
+    }
+
+    @media (max-width: 580px) {
+      .two-col { grid-template-columns: 1fr; }
+      .flip-scene { height: 230px; }
+      .flip-text { font-size: 1.1rem; }
+      header { flex-direction: column; gap: 14px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <header>
+    <div class="logo">Flip<span>Study</span></div>
+    <nav>
+      <button class="active" onclick="switchView('home')">My Decks</button>
+      <button onclick="switchView('manage')">Manage Cards</button>
+      <button onclick="switchView('study')">Study</button>
+    </nav>
+  </header>
+
+  <div id="view-home" class="view active">
+    <p class="section-title">Your Decks</p>
+    <p class="section-sub">Create a deck below, then add cards and start studying.</p>
+
+    <div class="form-row">
+      <input type="text" id="new-deck-name" placeholder="New deck name…" style="flex:1" />
+      <button class="btn btn-primary" onclick="createDeck()">+ Create Deck</button>
+    </div>
+    <p id="deck-name-error" class="error-msg" style="display:none">Please enter a deck name.</p>
+    <p id="deck-dup-error" class="error-msg" style="display:none">A deck with that name already exists.</p>
+
+    <div class="deck-grid" id="deck-grid"></div>
+  </div>
+
+  <div id="view-manage" class="view">
+    <p class="section-title">Manage Cards</p>
+    <p class="section-sub">Select a deck, then add or remove cards.</p>
+
+    <div class="manage-deck-selector">
+      <select id="manage-deck-select" onchange="renderCardList()">
+        <option value="">— Select a deck —</option>
+      </select>
+    </div>
+
+    <div id="card-list-wrap"></div>
+
+    <div id="add-card-panel" style="display:none">
+      <div class="add-card-form">
+        <h3>Add a New Card</h3>
+        <div class="two-col">
+          <div>
+            <textarea id="card-front" placeholder="Front (question or term)…"></textarea>
+            <p id="front-error" class="error-msg" style="display:none">Front is required.</p>
+          </div>
+          <div>
+            <textarea id="card-back" placeholder="Back (answer or definition)…"></textarea>
+            <p id="back-error" class="error-msg" style="display:none">Back is required.</p>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addCard()">Add Card</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-study" class="view">
+    <p class="section-title">Study Mode</p>
+    <p class="section-sub">Flip each card, then mark if you knew it or not.</p>
+
+    <div class="study-controls">
+      <select id="study-deck-select" onchange="startStudy()">
+        <option value="">— Select a deck —</option>
+      </select>
+      <button class="btn btn-ghost" onclick="shuffleDeck()">⇄ Shuffle</button>
+      <button class="btn btn-ghost" onclick="resetSession()">↺ Restart</button>
+    </div>
+
+    <div id="study-area"></div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+let decks   = JSON.parse(localStorage.getItem('fs_decks')) || {};
+let session = { deckId: null, cards: [], index: 0, known: 0, unknown: 0, flipped: false, knownIds: new Set() };
+
+function saveData() {
+  localStorage.setItem('fs_decks', JSON.stringify(decks));
+}
+
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach((b, i) => {
+    b.classList.toggle('active', ['home','manage','study'][i] === name);
+  });
+  document.getElementById('view-' + name).classList.add('active');
+
+  if (name === 'home')   renderDeckGrid();
+  if (name === 'manage') populateDeckSelectors(), renderCardList();
+  if (name === 'study')  populateDeckSelectors(), renderStudyArea();
+}
+
+function createDeck() {
+  const input  = document.getElementById('new-deck-name');
+  const nameEl = document.getElementById('deck-name-error');
+  const dupEl  = document.getElementById('deck-dup-error');
+  const name   = input.value.trim();
+
+  nameEl.style.display = 'none';
+  dupEl.style.display  = 'none';
+  input.classList.remove('error');
+
+  if (!name) {
+    nameEl.style.display = 'block';
+    input.classList.add('error');
+    return;
+  }
+
+  const exists = Object.values(decks).some(d => d.name.toLowerCase() === name.toLowerCase());
+  if (exists) {
+    dupEl.style.display = 'block';
+    input.classList.add('error');
+    return;
+  }
+
+  const id = 'deck_' + Date.now();
+  decks[id] = { name, cards: [] };
+  saveData();
+  input.value = '';
+  renderDeckGrid();
+  toast('Deck "' + name + '" created!');
+}
+
+function deleteDeck(id) {
+  if (!confirm('Delete this deck and all its cards?')) return;
+  delete decks[id];
+  saveData();
+  renderDeckGrid();
+  populateDeckSelectors();
+  toast('Deck deleted.');
+}
+
+function renderDeckGrid() {
+  const grid = document.getElementById('deck-grid');
+  const ids  = Object.keys(decks);
+
+  if (!ids.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-icon">📚</div>
+      <p>No decks yet. Create one above to get started.</p>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = ids.map(id => {
+    const deck  = decks[id];
+    const total = deck.cards.length;
+    const pct   = total ? Math.round((deck.cards.filter(c => c.known).length / total) * 100) : 0;
+    return `
+      <div class="deck-card" onclick="quickStudy('${id}')">
+        <div class="deck-actions">
+          <button class="icon-btn delete" title="Delete deck"
+            onclick="event.stopPropagation(); deleteDeck('${id}')">✕</button>
+        </div>
+        <div class="deck-name">${escHtml(deck.name)}</div>
+        <div class="deck-count">${total} card${total !== 1 ? 's' : ''} · ${pct}% mastered</div>
+        <div class="deck-progress"><div class="deck-progress-fill" style="width:${pct}%"></div></div>
+      </div>`;
+  }).join('');
+}
+
+function addCard() {
+  const deckId   = document.getElementById('manage-deck-select').value;
+  const frontEl  = document.getElementById('card-front');
+  const backEl   = document.getElementById('card-back');
+  const frontErr = document.getElementById('front-error');
+  const backErr  = document.getElementById('back-error');
+
+  frontErr.style.display = 'none';
+  backErr.style.display  = 'none';
+  frontEl.classList.remove('error');
+  backEl.classList.remove('error');
+
+  let valid = true;
+  if (!frontEl.value.trim()) { frontErr.style.display = 'block'; frontEl.classList.add('error'); valid = false; }
+  if (!backEl.value.trim())  { backErr.style.display  = 'block'; backEl.classList.add('error');  valid = false; }
+  if (!valid) return;
+
+  decks[deckId].cards.push({
+    id: 'c_' + Date.now(),
+    front: frontEl.value.trim(),
+    back:  backEl.value.trim(),
+    known: false
+  });
+  saveData();
+  frontEl.value = '';
+  backEl.value  = '';
+  frontEl.focus();
+  renderCardList();
+  toast('Card added!');
+}
+
+function deleteCard(deckId, cardId) {
+  decks[deckId].cards = decks[deckId].cards.filter(c => c.id !== cardId);
+  saveData();
+  renderCardList();
+  toast('Card removed.');
+}
+
+function renderCardList() {
+  const deckId = document.getElementById('manage-deck-select').value;
+  const wrap   = document.getElementById('card-list-wrap');
+  const panel  = document.getElementById('add-card-panel');
+
+  if (!deckId) {
+    wrap.innerHTML = '';
+    panel.style.display = 'none';
+    return;
+  }
+
+  panel.style.display = 'block';
+  const cards = decks[deckId].cards;
+
+  if (!cards.length) {
+    wrap.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">🗒️</div>
+      <p>No cards yet. Add the first one below.</p>
+    </div>`;
+    return;
+  }
+
+  wrap.innerHTML = `<div class="card-list">` +
+    cards.map(c => `
+      <div class="card-item">
+        <div class="card-item-text">
+          <div class="card-item-front">${escHtml(c.front)}</div>
+          <div class="card-item-back">${escHtml(c.back)}</div>
+        </div>
+        <div class="card-item-actions">
+          <button class="icon-btn delete" title="Delete card"
+            onclick="deleteCard('${deckId}', '${c.id}')">✕</button>
+        </div>
+      </div>`).join('') +
+  `</div>`;
+}
+
+function populateDeckSelectors() {
+  ['manage-deck-select', 'study-deck-select'].forEach(id => {
+    const el  = document.getElementById(id);
+    const cur = el.value;
+    el.innerHTML = '<option value="">— Select a deck —</option>' +
+      Object.keys(decks).map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${escHtml(decks[k].name)}</option>`).join('');
+  });
+}
+
+function startStudy() {
+  const deckId = document.getElementById('study-deck-select').value;
+  if (!deckId) { renderStudyArea(); return; }
+
+  session.deckId   = deckId;
+  session.cards    = [...decks[deckId].cards];
+  session.index    = 0;
+  session.known    = 0;
+  session.unknown  = 0;
+  session.flipped  = false;
+  session.knownIds = new Set();
+
+  renderStudyArea();
+}
+
+function quickStudy(deckId) {
+  switchView('study');
+  document.getElementById('study-deck-select').value = deckId;
+  startStudy();
+}
+
+function shuffleDeck() {
+  if (!session.cards.length) return;
+  for (let i = session.cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [session.cards[i], session.cards[j]] = [session.cards[j], session.cards[i]];
+  }
+  session.index   = 0;
+  session.known   = 0;
+  session.unknown = 0;
+  session.flipped = false;
+  renderStudyArea();
+  toast('Deck shuffled!');
+}
+
+function resetSession() {
+  if (!session.deckId) return;
+  startStudy();
+}
+
+function flipCard() {
+  session.flipped = !session.flipped;
+  const card = document.getElementById('flip-card');
+  if (card) card.classList.toggle('flipped', session.flipped);
+}
+
+function markKnown(knew) {
+  if (!session.flipped) {
+    toast('Flip the card first!');
+    return;
+  }
+  if (knew) {
+    session.known++;
+    session.knownIds.add(session.cards[session.index].id);
+  } else {
+    session.unknown++;
+  }
+
+  session.index++;
+  session.flipped = false;
+
+  if (session.index >= session.cards.length) {
+    const originalDeck = decks[session.deckId];
+    originalDeck.cards.forEach(c => {
+      c.known = session.knownIds.has(c.id);
+    });
+    saveData();
+    renderStudyArea();
+  } else {
+    renderStudyArea();
+  }
+}
+
+function renderStudyArea() {
+  const area   = document.getElementById('study-area');
+  const deckId = document.getElementById('study-deck-select').value;
+
+  if (!deckId) {
+    area.innerHTML = `<div class="study-empty empty-state">
+      <div class="empty-icon">🎓</div>
+      <p>Select a deck above to start studying.</p>
+    </div>`;
+    return;
+  }
+
+  if (!decks[deckId] || !decks[deckId].cards.length) {
+    area.innerHTML = `<div class="study-empty empty-state">
+      <div class="empty-icon">📭</div>
+      <p>This deck has no cards yet. Add some in Manage Cards first.</p>
+    </div>`;
+    return;
+  }
+
+  if (session.deckId === deckId && session.index >= session.cards.length && session.cards.length > 0) {
+    const pct = Math.round((session.known / session.cards.length) * 100);
+    area.innerHTML = `
+      <div class="finish-screen">
+        <div class="big-emoji">${pct >= 80 ? '🎉' : pct >= 50 ? '👍' : '💪'}</div>
+        <h2>Round Complete!</h2>
+        <p>You went through all ${session.cards.length} cards.</p>
+        <div class="score-ring">${pct}%</div>
+        <p><strong>${session.known}</strong> known &nbsp;·&nbsp; <strong>${session.unknown}</strong> still learning</p>
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="resetSession()">Study Again</button>
+          <button class="btn btn-ghost" onclick="shuffleDeck()">Shuffle & Retry</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (session.deckId !== deckId || session.cards.length === 0) { startStudy(); return; }
+
+  const total = session.cards.length;
+  const idx   = session.index;
+  const card  = session.cards[idx];
+  const pct   = Math.round((idx / total) * 100);
+
+  area.innerHTML = `
+    <div class="progress-bar-wrap">
+      <div class="progress-label">
+        <span>Card ${idx + 1} of ${total}</span>
+        <span>${pct}% through</span>
+      </div>
+      <div class="progress-bar"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+    </div>
+
+    <div class="flip-scene">
+      <div class="flip-card${session.flipped ? ' flipped' : ''}" id="flip-card" onclick="flipCard()">
+        <div class="flip-face flip-front">
+          <div class="flip-label">Question</div>
+          <div class="flip-text">${escHtml(card.front)}</div>
+          <div class="flip-hint">Click to reveal answer</div>
+        </div>
+        <div class="flip-face flip-back">
+          <div class="flip-label">Answer</div>
+          <div class="flip-text">${escHtml(card.back)}</div>
+          <div class="flip-hint">Click to flip back</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="know-row">
+      <button class="btn-dontknow" onclick="markKnown(false)">✗ Still Learning</button>
+      <button class="btn-know" onclick="markKnown(true)">✓ Got It</button>
+    </div>
+
+    <div class="study-nav">
+      <button class="btn btn-ghost" onclick="prevCard()">← Prev</button>
+      <span class="card-counter">${idx + 1} / ${total}</span>
+      <button class="btn btn-ghost" onclick="nextCard()">Next →</button>
+    </div>
+
+    <div class="study-stats">
+      <span>Known: <span class="stat-know">${session.known}</span></span>
+      <span>Learning: <span class="stat-dontknow">${session.unknown}</span></span>
+    </div>`;
+}
+
+function prevCard() {
+  if (session.index > 0) {
+    session.index--;
+    session.flipped = false;
+    renderStudyArea();
+  }
+}
+
+function nextCard() {
+  if (session.index < session.cards.length - 1) {
+    session.index++;
+    session.flipped = false;
+    renderStudyArea();
+  }
+}
+
+document.addEventListener('keydown', e => {
+  const studyActive = document.getElementById('view-study').classList.contains('active');
+  if (!studyActive) return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipCard(); }
+  if (e.key === 'ArrowRight') nextCard();
+  if (e.key === 'ArrowLeft')  prevCard();
+  if (e.key === 'g' || e.key === 'k') markKnown(true);
+  if (e.key === 'b' || e.key === 'n') markKnown(false);
+});
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+renderDeckGrid();
+populateDeckSelectors();
+</script>
+</body>
+</html>
